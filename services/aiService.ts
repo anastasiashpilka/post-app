@@ -613,11 +613,13 @@ Example (structure only): First tweet text here.|||Second tweet text here.|||Thi
       .map(t => t.trim())
       .filter(t => t.length > 0);
 
-    if (rawTweets.length !== count) {
-      throw new Error(`Expected ${count} tweets but received ${rawTweets.length}.`);
+    if (rawTweets.length === 0) {
+      throw new Error('AI returned no tweets.');
     }
+    // Truncate silently if the model returned more than requested
+    const tweetTexts = rawTweets.length > count ? rawTweets.slice(0, count) : rawTweets;
 
-    return rawTweets.map((text, i) => {
+    return tweetTexts.map((text, i) => {
       const clean = stripMarkdown(text);
       return { id: `tweet-${Date.now()}-${i}`, text: clean, charCount: clean.length };
     });

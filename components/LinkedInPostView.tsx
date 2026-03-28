@@ -279,6 +279,7 @@ const sheetStyles = StyleSheet.create({
 export default function LinkedInPostView({
   post: initialPost,
   tone,
+  topic: _topic,
   isRegenerating,
   onBack,
   onRegenerate,

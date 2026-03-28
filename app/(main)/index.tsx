@@ -480,6 +480,9 @@ export default function MainScreen() {
             setSelectedFormat('carousel');
             setHooks([]);
             setCompletedFormats([]);
+            setLinkedInPost('');
+            setLinkedInTone(LINKEDIN_TONES[0]);
+            setIsRegeneratingLinkedIn(false);
             setCurrentTopicId(null);
             setFinalPrompt('');
             setLanguage('English');
@@ -726,7 +729,11 @@ export default function MainScreen() {
                     </RNAnimated.View>
                 </View>
                 <Text style={[styles.generatingTitle, { color: textColor }]}>
-                    {selectedFormat === 'hooks' ? `Writing ${selectedHookType.name} hooks...` : 'Crafting your carousel...'}
+                    {selectedFormat === 'hooks'
+                        ? `Writing ${selectedHookType.name} hooks...`
+                        : selectedFormat === 'linkedin'
+                        ? 'Drafting your LinkedIn post...'
+                        : 'Crafting your carousel...'}
                 </Text>
                 {(finalPrompt || generatedTopic?.title) ? (
                     <Text style={[styles.generatingTopic, { color: colors.textSecondary }]} numberOfLines={2}>

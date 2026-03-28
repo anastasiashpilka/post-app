@@ -110,6 +110,54 @@ export const LINKEDIN_TONES: LinkedInTone[] = [
   },
 ];
 
+// ─── Thread Types ─────────────────────────────────────────────────────────────
+
+export interface ThreadTweet {
+  id: string;
+  text: string;
+  charCount: number;
+}
+
+export interface ThreadStyle {
+  id: string;
+  name: string;
+  description: string;
+  stylePrompt: string;
+}
+
+export const THREAD_STYLES: ThreadStyle[] = [
+  {
+    id: 'educational',
+    name: 'Educational',
+    description: 'Teach something step by step',
+    stylePrompt: 'Write as a knowledgeable teacher breaking down a complex idea into digestible steps. Each tweet should teach one clear concept, build on the previous one, and use concrete examples. First tweet: hook with a bold insight. Last tweet: a summary or key takeaway.',
+  },
+  {
+    id: 'storytelling',
+    name: 'Story',
+    description: 'Narrative arc with a payoff',
+    stylePrompt: 'Write as a compelling storyteller. Open with a scene-setting or tension-creating first tweet. Build narrative momentum through the middle tweets. End with a resolution or lesson. Use "I" voice where natural. Every tweet should make the reader want to see the next one.',
+  },
+  {
+    id: 'controversial',
+    name: 'Hot Take',
+    description: 'Bold opinion, build the case',
+    stylePrompt: 'Open with a bold, polarizing claim that challenges conventional wisdom. Each subsequent tweet adds evidence, counter-arguments, or examples that build your case. No hedging. Write to provoke thought and invite debate. Last tweet: a clear stance or call for engagement.',
+  },
+  {
+    id: 'data-driven',
+    name: 'Data-Driven',
+    description: 'Stats and research backed',
+    stylePrompt: 'Open with a surprising statistic or striking research finding. Each tweet presents one data point or factual insight with context explaining why it matters. Be specific — use exact numbers and real examples. Last tweet: a data-backed conclusion or call to action.',
+  },
+  {
+    id: 'how-to',
+    name: 'How-To',
+    description: 'Practical steps / listicle',
+    stylePrompt: 'Open with a promise of what the reader will learn. Each middle tweet is one numbered step, tip, or actionable tactic — concrete and immediately applicable. Last tweet: a recap or encouragement to take action now.',
+  },
+];
+
 // Free-tier models in priority order — on quota/unavailability we walk down the list.
 const FREE_TIER_MODELS = [
   'gemini-2.5-flash',         // 5 RPM  · 250K TPM · best quality
@@ -510,6 +558,65 @@ Output ONLY the post text. No intro, no commentary, no labels. Just the post.
     const result = data.candidates[0]?.content?.parts?.[0]?.text;
     if (!result) throw new Error('AI returned no content.');
     return stripMarkdown(result.trim());
+  } catch (error: unknown) {
+    throw new Error(friendlyApiError(getErrorMessage(error)));
+  }
+};
+
+export const generateThread = async (
+  topic: string,
+  style: ThreadStyle,
+  count: number,
+  apiKey: string,
+): Promise<ThreadTweet[]> => {
+  if (!apiKey) throw new Error('API Key is missing');
+
+  try {
+    const data = await callGemini(apiKey, {
+      contents: [{
+        parts: [{
+          text: `
+ROLE: You are an expert Twitter/X content strategist.
+
+INPUT TOPIC: "${topic}"
+STYLE: ${style.name}
+STYLE INSTRUCTION: ${style.stylePrompt}
+
+OBJECTIVE: Write a Twitter/X thread of EXACTLY ${count} tweets about the topic.
+
+REQUIREMENTS:
+1. Each tweet MUST be under 280 characters (count carefully — this is critical).
+2. First tweet is the hook — make it scroll-stopping.
+3. Last tweet is a CTA or summary.
+4. Follow the STYLE INSTRUCTION precisely.
+5. Zero hashtags unless they directly add value. Zero emojis. Plain text only.
+6. Each tweet must stand alone AND connect to the next.
+7. Output EXACTLY ${count} tweets — no more, no fewer.
+
+*** OUTPUT FORMAT (CRITICAL — DO NOT DEVIATE) ***
+- Separate EVERY tweet with exactly "|||" (no quotes).
+- No numbering. No labels. No extra text before or after.
+- Just the tweet texts separated by |||
+
+Example (structure only): First tweet text here.|||Second tweet text here.|||Third tweet text here.
+          `,
+        }],
+      }],
+    }) as { candidates?: { content?: { parts?: { text?: string }[] } }[] };
+
+    if (!data.candidates || data.candidates.length === 0) throw new Error('AI returned no content.');
+    const result = data.candidates[0]?.content?.parts?.[0]?.text;
+    if (!result) throw new Error('AI returned no content.');
+
+    return result
+      .split('|||')
+      .map(t => t.trim())
+      .filter(t => t.length > 0)
+      .map((text, i) => ({
+        id: `tweet-${Date.now()}-${i}`,
+        text: stripMarkdown(text),
+        charCount: stripMarkdown(text).length,
+      }));
   } catch (error: unknown) {
     throw new Error(friendlyApiError(getErrorMessage(error)));
   }

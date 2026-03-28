@@ -66,7 +66,7 @@ const FORMATS = [
     title:       'Threads / X',
     description: 'Short-form content',
     icon:        'chatbubble-ellipses-outline' as const,
-    implemented: false,
+    implemented: true,
   },
   {
     id:          'hooks',
@@ -107,6 +107,8 @@ interface FormatSelectionModalProps {
   onSlideCountChange?: (count: number) => void;
   hookTypeId?: string;
   onHookTypeChange?: (id: string) => void;
+  threadTweetCount?: number;
+  onThreadTweetCountChange?: (count: number) => void;
 }
 
 // ─── FormatCard ───────────────────────────────────────────────────────────────
@@ -375,6 +377,69 @@ function HookTypeSection({
   );
 }
 
+const TWEET_COUNT_OPTIONS = [3, 5, 7, 10];
+
+// ─── TweetCountSection ────────────────────────────────────────────────────────
+
+function TweetCountSection({
+  visible,
+  threadTweetCount,
+  onThreadTweetCountChange,
+  colors,
+}: {
+  visible: boolean;
+  threadTweetCount: number;
+  onThreadTweetCountChange?: (n: number) => void;
+  colors: ThemeColors;
+}) {
+  const maxH    = useSharedValue(0);
+  const opacity = useSharedValue(0);
+
+  useEffect(() => {
+    maxH.value    = withSpring(visible ? 148 : 0, visible ? SP.enter : SP.press);
+    opacity.value = withTiming(visible ? 1 : 0, { duration: visible ? 220 : 140 });
+  }, [visible]);
+
+  const wrapStyle = useAnimatedStyle(() => {
+    'worklet';
+    return { maxHeight: maxH.value, opacity: opacity.value, overflow: 'hidden' };
+  });
+
+  return (
+    <Animated.View style={wrapStyle}>
+      <View style={[styles.slideSection, { borderTopColor: colors.border }]}>
+        <Text style={[styles.slideSectionTitle, { color: colors.textSecondary }]}>
+          Number of tweets
+        </Text>
+        <View style={styles.pillRow}>
+          {TWEET_COUNT_OPTIONS.map((n) => (
+            <TouchableOpacity
+              key={n}
+              style={[
+                styles.pill,
+                { borderColor: colors.border, backgroundColor: colors.surface },
+                threadTweetCount === n && { backgroundColor: colors.primary, borderColor: colors.primary },
+              ]}
+              onPress={() => { Haptics.selectionAsync(); onThreadTweetCountChange?.(n); }}
+              accessibilityRole="button"
+              accessibilityLabel={`${n} tweets`}
+              accessibilityState={{ selected: threadTweetCount === n }}
+            >
+              <Text style={[
+                styles.pillText,
+                { color: threadTweetCount === n ? colors.background : colors.textSecondary },
+                threadTweetCount === n && { fontWeight: '700' },
+              ]}>
+                {n}
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+      </View>
+    </Animated.View>
+  );
+}
+
 // ─── CTA Button ───────────────────────────────────────────────────────────────
 
 function CtaButton({
@@ -448,6 +513,8 @@ export default function FormatSelectionModal({
   onSlideCountChange,
   hookTypeId: externalHookTypeId,
   onHookTypeChange,
+  threadTweetCount = 5,
+  onThreadTweetCountChange,
 }: FormatSelectionModalProps) {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
@@ -613,6 +680,14 @@ export default function FormatSelectionModal({
             visible={selectedId === 'hooks'}
             hookTypeId={localHookTypeId}
             onHookTypeChange={handleHookTypeChange}
+            colors={colors}
+          />
+
+          {/* Tweet count picker (threads only) */}
+          <TweetCountSection
+            visible={selectedId === 'threads'}
+            threadTweetCount={threadTweetCount}
+            onThreadTweetCountChange={onThreadTweetCountChange}
             colors={colors}
           />
         </ScrollView>

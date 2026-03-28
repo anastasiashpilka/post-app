@@ -88,7 +88,7 @@ export const LINKEDIN_TONES: LinkedInTone[] = [
     id: 'thought-leader',
     name: 'Thought Leader',
     description: 'Authoritative, confident professional insight',
-    stylePrompt: 'Write with authority and confidence. Share a non-obvious professional insight that challenges conventional thinking. Speak from experience, not theory. No hedging.',
+    stylePrompt: 'Write with authority. Share a non-obvious insight drawn from direct professional experience. Name a pattern you have personally observed. Reference a specific result or observation, not general theory. No hedging, no "I think", no "perhaps".',
   },
   {
     id: 'personal-story',
@@ -100,13 +100,13 @@ export const LINKEDIN_TONES: LinkedInTone[] = [
     id: 'educational',
     name: 'Educational',
     description: 'Clear, structured, teaches one concept',
-    stylePrompt: 'Teach one concept clearly. Introduce the concept, explain why it matters, give practical steps or examples. Direct and actionable.',
+    stylePrompt: 'Use short paragraphs, each carrying one idea. Introduce the concept, explain why it matters, then give 2–3 concrete examples or steps. End with what the reader should do today. Direct and actionable.',
   },
   {
     id: 'bold-take',
     name: 'Bold Take',
     description: 'Contrarian, challenges conventional wisdom',
-    stylePrompt: 'Challenge a widely-held belief or common practice. Be direct and confident. No hedging. Make a strong declarative statement and defend it.',
+    stylePrompt: 'Name a specific widely-held belief and directly contradict it. Open with the claim, then defend it with one concrete reason. No softening language. The reader should feel slightly uncomfortable agreeing with you.',
   },
 ];
 

@@ -405,14 +405,16 @@ export default function MainScreen() {
             setLinkedInPost(post);
             setLinkedInTone(tone);
             setCompletedFormats(prev => prev.includes('linkedin') ? prev : [...prev, 'linkedin']);
+            const idToSave = currentTopicId ?? Date.now().toString();
             await saveTopic({
-                id: currentTopicId ?? Date.now().toString(),
+                id: idToSave,
                 title: prompt.length > 40 ? prompt.substring(0, 40) + '...' : prompt,
                 type: 'linkedin',
                 postText: post,
                 createdAt: Date.now(),
                 previewText: post.substring(0, 100),
             });
+            setCurrentTopicId(idToSave);
             setStep('linkedin');
         } catch (e) {
             console.error(e);
@@ -529,7 +531,12 @@ export default function MainScreen() {
                     description: topic.previewText || topic.title,
                 });
 
-                if (topic.slides && topic.slides.length > 0) {
+                if (topic.type === 'linkedin' && topic.postText) {
+                    setLinkedInPost(topic.postText);
+                    setLinkedInTone(LINKEDIN_TONES[0]);
+                    setCompletedFormats(['linkedin']);
+                    setStep('linkedin');
+                } else if (topic.slides && topic.slides.length > 0) {
                     setSlides(topic.slides);
                     setStep('editor');
                 } else {

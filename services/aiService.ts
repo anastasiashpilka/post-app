@@ -608,15 +608,19 @@ Example (structure only): First tweet text here.|||Second tweet text here.|||Thi
     const result = data.candidates[0]?.content?.parts?.[0]?.text;
     if (!result) throw new Error('AI returned no content.');
 
-    return result
+    const rawTweets = result
       .split('|||')
       .map(t => t.trim())
-      .filter(t => t.length > 0)
-      .map((text, i) => ({
-        id: `tweet-${Date.now()}-${i}`,
-        text: stripMarkdown(text),
-        charCount: stripMarkdown(text).length,
-      }));
+      .filter(t => t.length > 0);
+
+    if (rawTweets.length !== count) {
+      throw new Error(`Expected ${count} tweets but received ${rawTweets.length}.`);
+    }
+
+    return rawTweets.map((text, i) => {
+      const clean = stripMarkdown(text);
+      return { id: `tweet-${Date.now()}-${i}`, text: clean, charCount: clean.length };
+    });
   } catch (error: unknown) {
     throw new Error(friendlyApiError(getErrorMessage(error)));
   }

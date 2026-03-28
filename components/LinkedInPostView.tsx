@@ -46,6 +46,7 @@ const ENTRANCE_SPRING = { damping: 22, stiffness: 200 } as const;
 const ENTRANCE_Y = 20;
 const CHAR_WARN_THRESHOLD = 2700;
 const CHAR_MAX = 3000;
+// No theme token for destructive/error red — universal semantic color, intentional exception to the no-hardcode rule
 const CHAR_WARN_COLOR = '#EF4444';
 
 // ─── Props ────────────────────────────────────────────────────────────────────
@@ -405,6 +406,7 @@ export default function LinkedInPostView({
           disabled={isRegenerating}
           accessibilityRole="button"
           accessibilityLabel={copied ? 'Copied to clipboard' : 'Copy post to clipboard'}
+          accessibilityState={{ disabled: isRegenerating }}
         >
           <Ionicons
             name={copied ? 'checkmark' : 'copy-outline'}
@@ -422,6 +424,7 @@ export default function LinkedInPostView({
           disabled={isRegenerating}
           accessibilityRole="button"
           accessibilityLabel="Share post"
+          accessibilityState={{ disabled: isRegenerating }}
         >
           <Ionicons name="share-outline" size={16} color={colors.background} />
           <Text style={[styles.shareBtnLabel, { color: colors.background }]}>Share</Text>

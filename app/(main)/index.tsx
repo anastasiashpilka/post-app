@@ -33,6 +33,7 @@ import CarouselEditor from '../../components/CarouselEditor';
 import FormatSelectionModal from '../../components/FormatSelectionModal';
 import HooksView from '../../components/HooksView';
 import LinkedInPostView from '../../components/LinkedInPostView';
+import ThreadsView from '../../components/ThreadsView';
 import LoadingText from '../../components/LoadingText';
 import { GOOGLE_API_KEY } from '../../Config';
 import { useTheme } from '../../contexts/ThemeContext';
@@ -40,12 +41,16 @@ import {
     generateCarousel,
     generateHooks,
     generateLinkedInPost,
+    generateThread,
     transcribeAudio,
     HOOK_TYPES,
     LINKEDIN_TONES,
+    THREAD_STYLES,
     HookItem,
     HookType,
     LinkedInTone,
+    ThreadTweet,
+    ThreadStyle,
 } from '../../services/aiService';
 import { getTopicById, saveTopic } from '../../services/storageService';
 
@@ -95,7 +100,7 @@ export default function MainScreen() {
 
     // --- STATE ---
     // Main navigation states
-    const [step, setStep] = useState<'input' | 'result' | 'editor' | 'generating' | 'restoring' | 'hooks' | 'linkedin'>('input');
+    const [step, setStep] = useState<'input' | 'result' | 'editor' | 'generating' | 'restoring' | 'hooks' | 'linkedin' | 'threads'>('input');
 
     // Format & hooks state
     const [selectedFormat, setSelectedFormat] = useState<string>('carousel');
@@ -108,6 +113,12 @@ export default function MainScreen() {
     const [linkedInPost, setLinkedInPost] = useState('');
     const [linkedInTone, setLinkedInTone] = useState<LinkedInTone>(LINKEDIN_TONES[0]);
     const [isRegeneratingLinkedIn, setIsRegeneratingLinkedIn] = useState(false);
+
+    // Thread state
+    const [tweets, setTweets] = useState<ThreadTweet[]>([]);
+    const [selectedThreadStyle, setSelectedThreadStyle] = useState<ThreadStyle>(THREAD_STYLES[0]);
+    const [threadTweetCount, setThreadTweetCount] = useState(5);
+    const [isRegeneratingThread, setIsRegeneratingThread] = useState(false);
 
     // Input State
     const [inputText, setInputText] = useState('');
@@ -349,6 +360,12 @@ export default function MainScreen() {
             } else {
                 generateAndProcessLinkedIn(inputText.trim(), LINKEDIN_TONES[0]);
             }
+        } else if (formatId === 'threads') {
+            if (completedFormats.includes('threads') && tweets.length > 0) {
+                setStep('threads');
+            } else {
+                generateAndProcessThread(inputText.trim(), selectedThreadStyle, threadTweetCount);
+            }
         } else {
             if (completedFormats.includes('carousel') && slides.length > 0) {
                 setStep('editor');
@@ -423,6 +440,27 @@ export default function MainScreen() {
         }
     };
 
+    const generateAndProcessThread = async (prompt: string, style: ThreadStyle, count: number) => {
+        if (!prompt.trim()) return;
+        setFinalPrompt(prompt);
+        setGeneratedTopic({
+            title: prompt.length > 40 ? prompt.substring(0, 40) + '...' : prompt,
+            description: prompt.length > 100 ? prompt.substring(0, 100) + '...' : prompt,
+        });
+        setStep('generating');
+        try {
+            const generated = await generateThread(prompt, style, count, GOOGLE_API_KEY);
+            setTweets(generated);
+            setSelectedThreadStyle(style);
+            setCompletedFormats(prev => prev.includes('threads') ? prev : [...prev, 'threads']);
+            setStep('threads');
+        } catch (e) {
+            console.error(e);
+            Alert.alert('Generation Failed', 'Failed to generate thread. Please try again.');
+            setStep('input');
+        }
+    };
+
     const handleRegenerateHooks = async () => {
         if (!finalPrompt.trim() || isRegeneratingHooks) return;
         setIsRegeneratingHooks(true);
@@ -464,6 +502,20 @@ export default function MainScreen() {
         }
     };
 
+    const handleRegenerateThread = async (style: ThreadStyle) => {
+        if (!finalPrompt.trim() || isRegeneratingThread) return;
+        setSelectedThreadStyle(style);
+        setIsRegeneratingThread(true);
+        try {
+            const generated = await generateThread(finalPrompt, style, threadTweetCount, GOOGLE_API_KEY);
+            setTweets(generated);
+        } catch (e) {
+            Alert.alert('Error', 'Failed to regenerate. Please try again.');
+        } finally {
+            setIsRegeneratingThread(false);
+        }
+    };
+
     // Load topic if ID provided
     useEffect(() => {
         if (topicId) {
@@ -485,6 +537,10 @@ export default function MainScreen() {
             setLinkedInPost('');
             setLinkedInTone(LINKEDIN_TONES[0]);
             setIsRegeneratingLinkedIn(false);
+            setTweets([]);
+            setSelectedThreadStyle(THREAD_STYLES[0]);
+            setThreadTweetCount(5);
+            setIsRegeneratingThread(false);
             setCurrentTopicId(null);
             setFinalPrompt('');
             setLanguage('English');
@@ -641,6 +697,9 @@ export default function MainScreen() {
         } else if (step === 'linkedin') {
             setStep('input');
             setIsFormatModalVisible(true);
+        } else if (step === 'threads') {
+            setStep('input');
+            setIsFormatModalVisible(true);
         } else if (step === 'editor') {
             setStep('input');
         }
@@ -697,6 +756,20 @@ export default function MainScreen() {
         );
     }
 
+    if (step === 'threads') {
+        return (
+            <ThreadsView
+                tweets={tweets}
+                style={selectedThreadStyle}
+                topic={finalPrompt}
+                isRegenerating={isRegeneratingThread}
+                onBack={handleBack}
+                onRegenerate={handleRegenerateThread}
+                onTweetsChange={setTweets}
+            />
+        );
+    }
+
     if (step === 'editor') {
         return (
             <RNAnimated.View style={{
@@ -740,6 +813,8 @@ export default function MainScreen() {
                         ? `Writing ${selectedHookType.name} hooks...`
                         : selectedFormat === 'linkedin'
                         ? 'Drafting your LinkedIn post...'
+                        : selectedFormat === 'threads'
+                        ? 'Writing your thread...'
                         : 'Crafting your carousel...'}
                 </Text>
                 {(finalPrompt || generatedTopic?.title) ? (
@@ -893,6 +968,8 @@ export default function MainScreen() {
                     const t = HOOK_TYPES.find(h => h.id === id);
                     if (t) setSelectedHookType(t);
                 }}
+                threadTweetCount={threadTweetCount}
+                onThreadTweetCountChange={setThreadTweetCount}
             />
 
             {/* First-time onboarding overlay */}

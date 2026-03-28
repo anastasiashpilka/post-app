@@ -76,7 +76,7 @@ function SkeletonThread() {
     );
     loop.start();
     return () => loop.stop();
-  }, []);
+  }, [pulse]);
 
   const opacity = pulse.interpolate({ inputRange: [0, 1], outputRange: [0.5, 0.95] });
 
@@ -125,7 +125,7 @@ function SpinningIcon({ color }: { color: string }) {
     );
     loop.start();
     return () => loop.stop();
-  }, []);
+  }, [rotation]);
   const rotate = rotation.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] });
   return (
     <Animated.View style={{ transform: [{ rotate }] }}>
@@ -277,16 +277,22 @@ interface TweetCardProps {
 function TweetCard({ tweet, index, total, onTextChange }: TweetCardProps) {
   const { colors } = useTheme();
   const [copied, setCopied] = useState(false);
+  const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const charCount = tweet.text.length;
   const isOverLimit = charCount > CHAR_LIMIT;
   const charColor = charCount > CHAR_WARN_THRESHOLD ? CHAR_WARN_COLOR : colors.textMuted;
 
   const handleCopy = useCallback(async () => {
+    if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     await Clipboard.setStringAsync(tweet.text);
     setCopied(true);
-    setTimeout(() => setCopied(false), 1500);
+    copyTimerRef.current = setTimeout(() => setCopied(false), 1500);
   }, [tweet.text]);
+
+  useEffect(() => {
+    return () => { if (copyTimerRef.current) clearTimeout(copyTimerRef.current); };
+  }, []);
 
   return (
     <View
@@ -392,6 +398,7 @@ export default function ThreadsView({
   const [tweets, setTweets] = useState(initialTweets);
   const [showRegenerateSheet, setShowRegenerateSheet] = useState(false);
   const [allCopied, setAllCopied] = useState(false);
+  const allCopyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Sync tweets when a new generation arrives
   useEffect(() => { setTweets(initialTweets); }, [initialTweets]);
@@ -417,12 +424,17 @@ export default function ThreadsView({
   }, [onTweetsChange]);
 
   const handleCopyAll = useCallback(async () => {
+    if (allCopyTimerRef.current) clearTimeout(allCopyTimerRef.current);
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     const text = tweets.map((t, i) => `${i + 1}/ ${t.text}`).join('\n\n');
     await Clipboard.setStringAsync(text);
     setAllCopied(true);
-    setTimeout(() => setAllCopied(false), 1500);
+    allCopyTimerRef.current = setTimeout(() => setAllCopied(false), 1500);
   }, [tweets]);
+
+  useEffect(() => {
+    return () => { if (allCopyTimerRef.current) clearTimeout(allCopyTimerRef.current); };
+  }, []);
 
   const handleShare = useCallback(async () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);

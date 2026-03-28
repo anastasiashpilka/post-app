@@ -1,4 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { supabase } from './authService';
 import { SlideData } from '../src/types';
 
 export interface TopicHistoryItem {
@@ -11,8 +12,6 @@ export interface TopicHistoryItem {
     previewText?: string;
     language?: string;
 }
-
-import { supabase } from './authService';
 
 export const getStorageKey = async () => {
     const { data: { session } } = await supabase.auth.getSession();

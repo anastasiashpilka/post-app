@@ -158,6 +158,49 @@ export const THREAD_STYLES: ThreadStyle[] = [
   },
 ];
 
+// ─── Reel Types ───────────────────────────────────────────────────────────────
+
+export interface ReelScene {
+  id: string;
+  role: 'hook' | 'body' | 'cta';  // 'hook' → gold highlight; 'cta' → action label
+  label: string;                    // "Hook", "Setup", "Point 1", "Point 2", "CTA"
+  text: string;
+}
+
+export interface ReelStyle {
+  id: string;
+  name: string;
+  description: string;
+  stylePrompt: string;
+}
+
+export const REEL_STYLES: ReelStyle[] = [
+  {
+    id: 'authoritative',
+    name: 'Authoritative',
+    description: 'Confident expert voice, direct and credible',
+    stylePrompt: 'Write with authority. Each line is a direct, declarative statement from someone who knows this deeply. No hedging, no "maybe", no "I think". State facts and insights as if they are obvious truths.',
+  },
+  {
+    id: 'conversational',
+    name: 'Conversational',
+    description: 'Friendly and approachable, like talking to a friend',
+    stylePrompt: 'Write as if talking directly to a friend over coffee. Use "you" throughout. Short, punchy sentences. Natural, warm tone — not corporate jargon.',
+  },
+  {
+    id: 'step-by-step',
+    name: 'Step-by-Step',
+    description: 'Numbered walkthrough, easy to follow',
+    stylePrompt: 'Structure the content as a clear numbered walkthrough. Hook should promise a transformation. Each point scene is one numbered step. Direct, immediately actionable.',
+  },
+  {
+    id: 'myth-busting',
+    name: 'Myth-Busting',
+    description: 'Challenges common misconceptions on the topic',
+    stylePrompt: 'Open by naming a widespread belief about this topic, then immediately contradict it with the truth. Each scene dismantles one misconception. Bold, confident, slightly provocative.',
+  },
+];
+
 // Free-tier models in priority order — on quota/unavailability we walk down the list.
 const FREE_TIER_MODELS = [
   'gemini-2.5-flash',         // 5 RPM  · 250K TPM · best quality

@@ -655,6 +655,8 @@ export default function MainScreen() {
                     setLinkedInTone(LINKEDIN_TONES[0]);
                     setCompletedFormats(['linkedin']);
                     setStep('linkedin');
+                } else if (topic.type === 'expert-reel') {
+                    await generateAndProcessReel(topic.title || topic.previewText || '', REEL_STYLES[0]);
                 } else if (topic.slides && topic.slides.length > 0) {
                     setSlides(topic.slides);
                     setStep('editor');

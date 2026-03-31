@@ -34,6 +34,7 @@ import FormatSelectionModal from '../../components/FormatSelectionModal';
 import HooksView from '../../components/HooksView';
 import LinkedInPostView from '../../components/LinkedInPostView';
 import ThreadsView from '../../components/ThreadsView';
+import ReelsView from '../../components/ReelsView';
 import LoadingText from '../../components/LoadingText';
 import { GOOGLE_API_KEY } from '../../Config';
 import { useTheme } from '../../contexts/ThemeContext';
@@ -42,6 +43,7 @@ import {
     generateHooks,
     generateLinkedInPost,
     generateThread,
+    generateExpertReel,
     transcribeAudio,
     HOOK_TYPES,
     LINKEDIN_TONES,
@@ -51,6 +53,9 @@ import {
     LinkedInTone,
     ThreadTweet,
     ThreadStyle,
+    ReelScene,
+    ReelStyle,
+    REEL_STYLES,
 } from '../../services/aiService';
 import { getTopicById, saveTopic } from '../../services/storageService';
 
@@ -100,7 +105,7 @@ export default function MainScreen() {
 
     // --- STATE ---
     // Main navigation states
-    const [step, setStep] = useState<'input' | 'result' | 'editor' | 'generating' | 'restoring' | 'hooks' | 'linkedin' | 'threads'>('input');
+    const [step, setStep] = useState<'input' | 'result' | 'editor' | 'generating' | 'restoring' | 'hooks' | 'linkedin' | 'threads' | 'expert-reels'>('input');
 
     // Format & hooks state
     const [selectedFormat, setSelectedFormat] = useState<string>('carousel');
@@ -119,6 +124,11 @@ export default function MainScreen() {
     const [selectedThreadStyle, setSelectedThreadStyle] = useState<ThreadStyle>(THREAD_STYLES[0]);
     const [threadTweetCount, setThreadTweetCount] = useState(5);
     const [isRegeneratingThread, setIsRegeneratingThread] = useState(false);
+
+    // Expert Reel state
+    const [reelScenes, setReelScenes] = useState<ReelScene[]>([]);
+    const [selectedReelStyle, setSelectedReelStyle] = useState<ReelStyle>(REEL_STYLES[0]);
+    const [isRegeneratingReel, setIsRegeneratingReel] = useState(false);
 
     // Input State
     const [inputText, setInputText] = useState('');
@@ -366,6 +376,12 @@ export default function MainScreen() {
             } else {
                 generateAndProcessThread(inputText.trim(), selectedThreadStyle, threadTweetCount);
             }
+        } else if (formatId === 'expert-reels') {
+            if (completedFormats.includes('expert-reels') && reelScenes.length > 0) {
+                setStep('expert-reels');
+            } else {
+                generateAndProcessReel(inputText.trim(), selectedReelStyle);
+            }
         } else {
             if (completedFormats.includes('carousel') && slides.length > 0) {
                 setStep('editor');
@@ -461,6 +477,36 @@ export default function MainScreen() {
         }
     };
 
+    const generateAndProcessReel = async (prompt: string, style: ReelStyle) => {
+        if (!prompt.trim()) return;
+        setFinalPrompt(prompt);
+        setGeneratedTopic({
+            title: prompt.length > 40 ? prompt.substring(0, 40) + '...' : prompt,
+            description: prompt.length > 100 ? prompt.substring(0, 100) + '...' : prompt,
+        });
+        setStep('generating');
+        try {
+            const generated = await generateExpertReel(prompt, style, GOOGLE_API_KEY);
+            setReelScenes(generated);
+            setSelectedReelStyle(style);
+            setCompletedFormats(prev => prev.includes('expert-reels') ? prev : [...prev, 'expert-reels']);
+            const idToSave = currentTopicId ?? Date.now().toString();
+            await saveTopic({
+                id: idToSave,
+                title: prompt.length > 40 ? prompt.substring(0, 40) + '...' : prompt,
+                type: 'expert-reel',
+                previewText: generated[0]?.text ?? '',
+                createdAt: Date.now(),
+            });
+            setCurrentTopicId(idToSave);
+            setStep('expert-reels');
+        } catch (e) {
+            console.error(e);
+            Alert.alert('Generation Failed', 'Failed to generate reel script. Please try again.');
+            setStep('input');
+        }
+    };
+
     const handleRegenerateHooks = async () => {
         if (!finalPrompt.trim() || isRegeneratingHooks) return;
         setIsRegeneratingHooks(true);
@@ -516,6 +562,20 @@ export default function MainScreen() {
         }
     };
 
+    const handleRegenerateReel = async (style: ReelStyle) => {
+        if (!finalPrompt.trim() || isRegeneratingReel) return;
+        setSelectedReelStyle(style);
+        setIsRegeneratingReel(true);
+        try {
+            const generated = await generateExpertReel(finalPrompt, style, GOOGLE_API_KEY);
+            setReelScenes(generated);
+        } catch (e) {
+            Alert.alert('Error', 'Failed to regenerate. Please try again.');
+        } finally {
+            setIsRegeneratingReel(false);
+        }
+    };
+
     // Load topic if ID provided
     useEffect(() => {
         if (topicId) {
@@ -541,6 +601,9 @@ export default function MainScreen() {
             setSelectedThreadStyle(THREAD_STYLES[0]);
             setThreadTweetCount(5);
             setIsRegeneratingThread(false);
+            setReelScenes([]);
+            setSelectedReelStyle(REEL_STYLES[0]);
+            setIsRegeneratingReel(false);
             setCurrentTopicId(null);
             setFinalPrompt('');
             setLanguage('English');
@@ -698,6 +761,9 @@ export default function MainScreen() {
             setStep('input');
             setIsFormatModalVisible(true);
         } else if (step === 'threads') {
+            setStep('input');
+            setIsFormatModalVisible(true);
+        } else if (step === 'expert-reels') {
             setStep('input');
             setIsFormatModalVisible(true);
         } else if (step === 'editor') {

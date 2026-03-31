@@ -311,7 +311,8 @@ function SceneCard({ scene, onTextChange }: SceneCardProps) {
         value={scene.text}
         onChangeText={(text: string) => onTextChange(scene.id, text)}
         multiline
-        scrollEnabled={false}
+        scrollEnabled={true}
+        maxHeight={200}
         style={[sceneCardStyles.input, { color: colors.text }]}
         textAlignVertical="top"
         accessibilityLabel={`${scene.label} scene text`}
@@ -582,6 +583,7 @@ const mainStyles = StyleSheet.create({
   durationBadge: {
     paddingHorizontal: 10, paddingVertical: 5,
     borderRadius: 12,
+    minWidth: 48,
   },
   durationText: { fontSize: 12, fontWeight: '700', letterSpacing: -0.1 },
   headerRight: { width: 48 },

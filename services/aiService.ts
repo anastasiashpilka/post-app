@@ -670,3 +670,76 @@ Example (structure only): First tweet text here.|||Second tweet text here.|||Thi
     throw new Error(friendlyApiError(getErrorMessage(error)));
   }
 };
+
+export const generateExpertReel = async (
+  topic: string,
+  style: ReelStyle,
+  apiKey: string,
+): Promise<ReelScene[]> => {
+  if (!apiKey) throw new Error('API Key is missing');
+
+  try {
+    const data = await callGemini(apiKey, {
+      contents: [{
+        parts: [{
+          text: `
+ROLE: You are an expert short-form video scriptwriter for 30-45 second educational reels.
+
+INPUT TOPIC: "${topic}"
+STYLE: ${style.name}
+STYLE INSTRUCTION: ${style.stylePrompt}
+
+OBJECTIVE: Write a 5-scene script for a 30-45 second Instagram/TikTok educational reel.
+
+SCENE REQUIREMENTS:
+1. Hook (5-8 words): Scroll-stopping opening. Grabs attention instantly.
+2. Setup (8-12 words): What problem or gap this reel addresses.
+3. Point 1 (12-18 words): First key insight or step.
+4. Point 2 (12-18 words): Second key insight or step.
+5. CTA (8-12 words): Clear call to action — follow, save, or try something now.
+
+REQUIREMENTS:
+- Write for someone speaking to camera — natural spoken English, not written prose.
+- Short punchy sentences. No filler words. No hedging.
+- Zero markdown, zero emojis, zero hashtags.
+- Follow the STYLE INSTRUCTION precisely.
+- Total word count across all 5 scenes: 50-70 words.
+
+*** OUTPUT FORMAT (CRITICAL — DO NOT DEVIATE) ***
+Use exactly these 5 labels in this order, separated by |||:
+Hook^^^[text]|||Setup^^^[text]|||Point 1^^^[text]|||Point 2^^^[text]|||CTA^^^[text]
+
+Example (structure only):
+Hook^^^Most people do this completely wrong.|||Setup^^^Here is what is actually happening and why it matters.|||Point 1^^^First, stop trying to do everything at once.|||Point 2^^^Instead, focus on just one thing per day.|||CTA^^^Save this for the next time you feel overwhelmed.
+          `,
+        }],
+      }],
+    }) as { candidates?: { content?: { parts?: { text?: string }[] } }[] };
+
+    if (!data.candidates || data.candidates.length === 0) throw new Error('AI returned no content.');
+    const result = data.candidates[0]?.content?.parts?.[0]?.text;
+    if (!result) throw new Error('AI returned no content.');
+
+    return result
+      .split('|||')
+      .map(s => s.trim())
+      .filter(s => s.includes('^^^'))
+      .map(s => {
+        const [rawLabel, rawText] = s.split('^^^').map((p: string) => p.trim());
+        const label = stripMarkdown(rawLabel || '');
+        const text = stripMarkdown(rawText || '');
+        const lc = label.toLowerCase();
+        const role: ReelScene['role'] =
+          lc === 'hook' ? 'hook' :
+          lc === 'cta'  ? 'cta'  : 'body';
+        return {
+          id: `scene-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+          role,
+          label,
+          text,
+        };
+      });
+  } catch (error: unknown) {
+    throw new Error(friendlyApiError(getErrorMessage(error)));
+  }
+};

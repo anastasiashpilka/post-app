@@ -836,6 +836,19 @@ export default function MainScreen() {
         );
     }
 
+    if (step === 'expert-reels') {
+        return (
+            <ReelsView
+                scenes={reelScenes}
+                style={selectedReelStyle}
+                isRegenerating={isRegeneratingReel}
+                onBack={handleBack}
+                onRegenerate={handleRegenerateReel}
+                onScenesChange={setReelScenes}
+            />
+        );
+    }
+
     if (step === 'editor') {
         return (
             <RNAnimated.View style={{
@@ -881,6 +894,8 @@ export default function MainScreen() {
                         ? 'Drafting your LinkedIn post...'
                         : selectedFormat === 'threads'
                         ? 'Writing your thread...'
+                        : selectedFormat === 'expert-reels'
+                        ? 'Writing your reel script...'
                         : 'Crafting your carousel...'}
                 </Text>
                 {(finalPrompt || generatedTopic?.title) ? (

@@ -738,7 +738,8 @@ Hook^^^Most people do this completely wrong.|||Setup^^^Here is what is actually 
           label,
           text,
         };
-      });
+      })
+      .filter(s => s.text.trim().length > 0);
   } catch (error: unknown) {
     throw new Error(friendlyApiError(getErrorMessage(error)));
   }

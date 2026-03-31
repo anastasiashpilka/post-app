@@ -5,7 +5,7 @@ import { SlideData } from '../src/types';
 export interface TopicHistoryItem {
     id: string;
     title: string;
-    type: 'carousel' | 'script' | 'linkedin';
+    type: 'carousel' | 'script' | 'linkedin' | 'expert-reel';
     slides?: SlideData[];
     postText?: string;
     createdAt: number;

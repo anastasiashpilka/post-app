@@ -80,7 +80,7 @@ const FORMATS = [
     title:       'Expert Reels',
     description: 'Educational scripts',
     icon:        'play-circle-outline'         as const,
-    implemented: false,
+    implemented: true,
   },
   {
     id:          'storytelling-reels',

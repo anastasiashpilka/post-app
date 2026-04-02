@@ -82,13 +82,6 @@ const FORMATS = [
     icon:        'play-circle-outline'         as const,
     implemented: true,
   },
-  {
-    id:          'storytelling-reels',
-    title:       'Story Reels',
-    description: 'Narrative scripts',
-    icon:        'book-outline'                as const,
-    implemented: false,
-  },
 ] as const;
 
 type FormatDef = typeof FORMATS[number];

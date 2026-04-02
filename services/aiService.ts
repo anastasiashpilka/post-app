@@ -683,34 +683,39 @@ export const generateExpertReel = async (
       contents: [{
         parts: [{
           text: `
-ROLE: You are an expert short-form video scriptwriter for 30-45 second educational reels.
+ROLE: You are an expert short-form video scriptwriter for 45-60 second educational reels.
 
 INPUT TOPIC: "${topic}"
 STYLE: ${style.name}
 STYLE INSTRUCTION: ${style.stylePrompt}
 
-OBJECTIVE: Write a 5-scene script for a 30-45 second Instagram/TikTok educational reel.
+OBJECTIVE: Write a 5-scene script for a 45-60 second Instagram/TikTok educational reel.
 
 SCENE REQUIREMENTS:
-1. Hook (5-8 words): Scroll-stopping opening. Grabs attention instantly.
-2. Setup (8-12 words): What problem or gap this reel addresses.
-3. Point 1 (12-18 words): First key insight or step.
-4. Point 2 (12-18 words): Second key insight or step.
-5. CTA (8-12 words): Clear call to action — follow, save, or try something now.
+1. Hook (2 sentences, ~20-30 words): Opens with a bold or surprising statement that stops the scroll. Creates instant curiosity or challenges a common assumption.
+2. Setup (2-3 sentences, ~25-40 words): Frames the real problem or gap with specifics. Creates "yes, exactly" recognition in the viewer.
+3. Point 1 (2-3 sentences, ~25-35 words): First key insight. Concrete and actionable — uses an example or analogy if it helps land the idea.
+4. Point 2 (2-3 sentences, ~25-35 words): Second key insight, builds on Point 1. Something the viewer can apply today.
+5. CTA (1-2 sentences, ~15-20 words): Natural close. Invites engagement (save, follow, try it) without sounding forced.
+
+TONE:
+- Speak as the most knowledgeable person in the room, genuinely excited to share this.
+- Use specifics: numbers, concrete examples, real scenarios — not vague generalities.
+- Natural spoken English. Short punchy sentences AND flowing connections between them.
+- Every scene must earn its place — the viewer should feel they gained something real.
+- Energy and conviction throughout. Never flat or academic.
 
 REQUIREMENTS:
 - Write for someone speaking to camera — natural spoken English, not written prose.
-- Short punchy sentences. No filler words. No hedging.
 - Zero markdown, zero emojis, zero hashtags.
 - Follow the STYLE INSTRUCTION precisely.
-- Total word count across all 5 scenes: 50-70 words.
 
 *** OUTPUT FORMAT (CRITICAL — DO NOT DEVIATE) ***
 Use exactly these 5 labels in this order, separated by |||:
 Hook^^^[text]|||Setup^^^[text]|||Point 1^^^[text]|||Point 2^^^[text]|||CTA^^^[text]
 
-Example (structure only):
-Hook^^^Most people do this completely wrong.|||Setup^^^Here is what is actually happening and why it matters.|||Point 1^^^First, stop trying to do everything at once.|||Point 2^^^Instead, focus on just one thing per day.|||CTA^^^Save this for the next time you feel overwhelmed.
+Example (match this quality and length — not just the structure):
+Hook^^^You don't have a time problem. You have a priority problem.|||Setup^^^Most people try to squeeze more into their day — more tasks, more meetings, more hustle. The creators who actually produce great work do the opposite.|||Point 1^^^They block two uninterrupted hours every morning before anything else. No email, no Slack, no calls. Just their most important work, done at peak mental energy.|||Point 2^^^Everything else — admin, messages, low-stakes decisions — gets batched into one afternoon block. You stop reacting all day and start making real progress on what actually matters.|||CTA^^^Try this for one week. Two hours in the morning, everything else after lunch. Then come back and tell me what changed.
           `,
         }],
       }],

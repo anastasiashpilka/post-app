@@ -23,6 +23,7 @@ import Animated, {
   withSpring,
   withTiming,
 } from 'react-native-reanimated';
+
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ThemeColors, useTheme } from '../contexts/ThemeContext';
 
@@ -115,6 +116,17 @@ interface CardProps {
   colors: ThemeColors;
 }
 
+/* ─────────────────────────────────────────────────────────
+ * FORMAT CARD — SELECTION STATE MACHINE
+ *
+ * Idle    selectP=0  pressS=1   → muted colors, neutral scale
+ * Press   pressS → 0.962        → subtle sink on press-in
+ * Release pressS → 1.0          → settle back
+ * Select  selectP → 1           → border / bg / icon / title
+ *                                  all cross-fade to primary
+ *                                  (no bounce — clean transition)
+ * ───────────────────────────────────────────────────────── */
+
 const FormatCard = React.memo(function FormatCard({
   format, isSelected, isDone, enterIndex, onPress, colors,
 }: CardProps) {
@@ -129,25 +141,26 @@ const FormatCard = React.memo(function FormatCard({
   }, []);
 
   useEffect(() => {
+    // Clean spring to selected state — no bounce, no secondary animation.
+    // The card border/bg/icon/text all cross-fade via selectP.
     selectP.value = withSpring(isSelected ? 1 : 0, SP.select);
-    if (isSelected) {
-      pressS.value = withSequence(
-        withSpring(1.045, SP.bounce),
-        withSpring(1,     SP.settle),
-      );
-    }
   }, [isSelected]);
 
   const handlePressIn  = useCallback(() => { pressS.value = withSpring(0.962, SP.press); }, []);
   const handlePressOut = useCallback(() => { pressS.value = withSpring(1,     SP.settle); }, []);
 
   // Snapshot palette values for worklet access
-  const bBase  = colors.border;
-  const bActiv = colors.primary;
-  const bgBase = colors.surface;
-  const bgActv = colors.primarySubtle;
-  const icBase = colors.iconBg;
-  const icActv = colors.iconBgSelected;
+  const bBase   = colors.border;
+  const bActiv  = colors.primary;
+  const bgBase  = colors.surface;
+  const bgActv  = colors.primarySubtle;
+  const icBase  = colors.iconBg;
+  const icActv  = colors.iconBgSelected;
+  // Icon & title color endpoints (disabled cards stay muted)
+  const iconUnsel = colors.textMuted;
+  const iconSel   = implemented ? colors.primary : colors.textMuted;
+  const txtUnsel  = implemented ? colors.text    : colors.textMuted;
+  const txtSel    = implemented ? colors.primary : colors.textMuted;
 
   const cardStyle = useAnimatedStyle(() => {
     'worklet';
@@ -155,9 +168,9 @@ const FormatCard = React.memo(function FormatCard({
       opacity:         enterP.value,
       transform: [
         { translateY: interpolate(enterP.value, [0, 1], [24, 0]) },
-        { scale: pressS.value * interpolate(selectP.value, [0, 1], [1, 1.013]) },
+        { scale:      pressS.value },
       ],
-      borderColor:     interpolateColor(selectP.value, [0, 1], [bBase, bActiv]),
+      borderColor:     interpolateColor(selectP.value, [0, 1], [bBase,  bActiv]),
       backgroundColor: interpolateColor(selectP.value, [0, 1], [bgBase, bgActv]),
     };
   });
@@ -165,6 +178,22 @@ const FormatCard = React.memo(function FormatCard({
   const iconWrapStyle = useAnimatedStyle(() => {
     'worklet';
     return { backgroundColor: interpolateColor(selectP.value, [0, 1], [icBase, icActv]) };
+  });
+
+  // Cross-fade: unselected icon fades out, selected icon fades in
+  const iconUnselStyle = useAnimatedStyle(() => {
+    'worklet';
+    return { opacity: interpolate(selectP.value, [0, 1], [1, 0]) };
+  });
+  const iconSelStyle = useAnimatedStyle(() => {
+    'worklet';
+    return { opacity: selectP.value };
+  });
+
+  // Title color cross-fade via Animated.Text
+  const titleStyle = useAnimatedStyle(() => {
+    'worklet';
+    return { color: interpolateColor(selectP.value, [0, 1], [txtUnsel, txtSel]) };
   });
 
   return (
@@ -199,32 +228,37 @@ const FormatCard = React.memo(function FormatCard({
         accessibilityState={{ selected: isSelected, disabled: !implemented }}
       >
         <Animated.View style={[styles.iconWrap, iconWrapStyle]}>
-          <Ionicons
-            name={format.icon}
-            size={22}
-            color={
-              !implemented ? colors.textMuted :
-              isSelected   ? colors.primary   :
-                             colors.textMuted
-            }
-            style={!implemented ? { opacity: 0.55 } : undefined}
-          />
+          {/* Two icons overlaid — cross-fade between muted and primary */}
+          <View style={styles.iconStack}>
+            <Animated.View style={[StyleSheet.absoluteFillObject, styles.iconCenter, iconUnselStyle]}>
+              <Ionicons
+                name={format.icon}
+                size={22}
+                color={iconUnsel}
+                style={!implemented ? { opacity: 0.55 } : undefined}
+              />
+            </Animated.View>
+            <Animated.View style={[StyleSheet.absoluteFillObject, styles.iconCenter, iconSelStyle]}>
+              <Ionicons
+                name={format.icon}
+                size={22}
+                color={iconSel}
+                style={!implemented ? { opacity: 0.55 } : undefined}
+              />
+            </Animated.View>
+          </View>
         </Animated.View>
 
-        <Text
+        <Animated.Text
           style={[
             styles.cardTitle,
-            {
-              color: !implemented ? colors.textMuted :
-                     isSelected   ? colors.primary   :
-                                    colors.text,
-            },
+            titleStyle,
             !implemented && { opacity: 0.7 },
           ]}
           numberOfLines={1}
         >
           {format.title}
-        </Text>
+        </Animated.Text>
         <Text
           style={[styles.cardDesc, { color: colors.textMuted }, !implemented && { opacity: 0.5 }]}
           numberOfLines={2}
@@ -437,10 +471,12 @@ function TweetCountSection({
 
 function CtaButton({
   selectedFormat,
+  isDone,
   onPress,
   colors,
 }: {
   selectedFormat: FormatDef | undefined;
+  isDone: boolean;
   onPress: () => void;
   colors: ThemeColors;
 }) {
@@ -480,11 +516,11 @@ function CtaButton({
         onPressIn={handlePressIn}
         onPressOut={handlePressOut}
         accessibilityRole="button"
-        accessibilityLabel={selectedFormat ? `Generate ${selectedFormat.title}` : 'Select a format first'}
+        accessibilityLabel={selectedFormat ? `${isDone ? 'View' : 'Generate'} ${selectedFormat.title}` : 'Select a format first'}
         accessibilityState={{ disabled: !isActive }}
       >
         <Text style={[styles.ctaText, { color: isActive ? colors.background : colors.textMuted }]}>
-          {selectedFormat ? `Generate · ${selectedFormat.title}` : 'Select a format'}
+          {selectedFormat ? `${isDone ? 'View' : 'Generate'} · ${selectedFormat.title}` : 'Select a format'}
         </Text>
         {isActive && (
           <Ionicons name="arrow-forward" size={18} color={colors.background} style={{ marginLeft: 8 }} />
@@ -698,6 +734,7 @@ export default function FormatSelectionModal({
         >
           <CtaButton
             selectedFormat={selectedFormat}
+            isDone={selectedId != null && completedFormatIds.includes(selectedId)}
             onPress={handleConfirm}
             colors={colors}
           />
@@ -814,6 +851,15 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems:     'center',
     marginBottom:   10,
+  },
+  iconStack: {
+    width:    22,
+    height:   22,
+    position: 'relative',
+  },
+  iconCenter: {
+    justifyContent: 'center',
+    alignItems:     'center',
   },
 
   // ── Card text ───────────────────────────────────────────────────────────────

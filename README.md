@@ -10,6 +10,8 @@ A React Native mobile app for creating polished Instagram carousel posts powered
 - **Slide Reordering** — Drag slides into any order with up/down controls
 - **Word Highlighting** — Tap individual words to toggle emphasis highlights
 - **Hook Generator** — Generate catchy opening lines across 8 hook types (curiosity gap, bold statement, etc.)
+- **More formats from one idea** — LinkedIn posts (with tone presets), Threads / X threads, and Expert Reels scripts
+- **Model fallback** — Gemini requests fall through a list of models when the free-tier quota runs out
 - **Export to Gallery** — Screenshot each slide and save as images with one tap
 - **Dark/Light Theme** — Full dark mode support with system preference detection
 - **Guest Mode** — Try the app without creating an account
@@ -39,7 +41,7 @@ A React Native mobile app for creating polished Instagram carousel posts powered
 
 ```bash
 # Clone the repo
-git clone https://github.com/anny12sstr/post-app.git
+git clone https://github.com/anastasiashpilka/post-app.git
 cd post-app
 
 # Install dependencies
@@ -82,7 +84,7 @@ EXPO_PUBLIC_FIREBASE_APP_ID=
 EXPO_PUBLIC_FIREBASE_MEASUREMENT_ID=
 ```
 
-> **Never commit `.env` or `Config.ts` to version control.**
+> **Never commit `.env`.** `Config.ts` only reads these variables and holds no keys.
 
 ### Getting API Keys
 
@@ -133,7 +135,3 @@ eas build --platform all --profile production
 ```bash
 npm run lint
 ```
-
-## License
-
-Private project.
